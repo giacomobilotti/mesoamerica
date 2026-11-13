@@ -1,8 +1,97 @@
-### Main function script ----
-# load helper functions
-source(file.path('scripts', 'helpers_sampling.R'))
+#### Rule-based sampling of calendar dates ----
+# All dates are in years BP (larger = older), so within a phase start > end.
+# Expected input: one row per site-phase with columns for site id, phase start,
+# phase end (BP) and area (ha). Output years are BP and non-increasing.
 
-## Rule-based sampling of calendar dates
+##### helper functions for the sampling
+
+#' Sample date using exponential sampling
+#' 
+#' @param start,end Phase limits in years BP (`start >= end`).
+#' @param perc Exponential decay (`perc > 0`)
+#' @return A single integer-valued number.
+exp_sampling <- function(start, end, perc) {
+  
+  if (start - end < 0) stop("start - end is negative! Dates must be in years BP.")
+  if (perc <= 0) stop("perc must be > 0")
+  
+  # phase length in years, always positive
+  delta <- start - end
+  
+  # calculate lambda
+  L <- 1 / (delta / perc) 
+  
+  for (i in 1:1000) {
+    delay <- floor(rexp(1, rate = L))
+    if (delay < delta) return(delay) # if <= is used, values that equal start/end could be sampled
+  }
+  stop("Failed to sample truncated exponential after 1000 attempts.\nIf 'perc' is very low, increase it; otherwise change seed / try again.")
+}
+
+#' Sample a peak year from a truncated normal
+#'
+#' Normal centred on the phase midpoint with `sd = peak_sd_perc * (start - end)`,
+#' truncated to `[end, start]` (inverse CDF, no rejection loop), then floored.
+#'
+#' @param start,end Phase limits in years BP (`start >= end`).
+#' @param peak_sd_perc SD as a proportion of phase length (>= 0). 0 returns the midpoint.
+#' @return A single integer-valued number.
+norm_peak <- function(start, end, peak_sd_perc) {
+  
+  if (start < end) stop("Start must be older than end (years BP).")
+  if(peak_sd_perc < 0) stop("The peak_sd_perc you chose is invalid! It must be > 0.")
+  if(peak_sd_perc > 1) warning("The peak_sd_perc you chose is > 1. This will make your sd bigger than the phase interval.")
+  
+  phase <- start - end 
+  
+  mean_peak <- start - phase / 2
+  
+  if (peak_sd_perc == 0) {
+    warning("sd will be 0. All values equal the mean (no variation).")
+    return(floor(mean_peak))
+  }
+  
+  std <- phase*peak_sd_perc
+  
+  for(i in 1:1000){
+    peak <- floor(rnorm(n = 1, mean = mean_peak, sd = std))
+    if(peak <= start && peak >= end) return(peak)
+  } 
+  stop("Failed to sample truncated normal after 1000 attempts.\nIf 'sd' is large, decrease it; otherwise change seed / try again.")
+  
+}
+
+check_sampled_dates <- function(df) {
+  
+  if (any(df$year <= 0)) warning("Non-positive years detected")
+  
+  by(df, df$id, function(x) {
+    
+    if (!isTRUE(all(diff(x$year) < 0))) {
+      stop("Years are not strictly decreasing for site ", x$id[1])
+    }
+    
+    if (any(x$area < 0)) {
+      stop("Negative area detected for site ", x$id[1])
+    }
+  })
+  
+  invisible(TRUE)
+}
+
+#### Main function ----
+
+#' Rule-based sampling of start, peak and end dates for each site
+#'
+#' @param sites Data frame with one row per site-phase (dates in years BP).
+#' @param site_id_col,area_col,start_col,end_col Column names in `sites`.
+#' @param start_method,end_method `"unif"` or `"exp"` (truncated exponential).
+#' @param peak_method `"unif"` or `"norm"` (truncated normal).
+#' @param peak_sd_perc SD of the normal peak as a proportion of phase length.
+#' @param perc Decay of the truncated exponential (see [exp_sampling()]).
+#' @param terminus Year BP that closes the study window. A site whose sampled
+#'   end is older than `terminus` gets area 0 at its end (abandonment). Required.
+#' @return Data frame with columns `id, start, end, year, area` (years BP).
 sample_dates <- function(sites, site_id_col = "Sitio", area_col = "Area",
                          start_method = 'unif', end_method = 'unif', peak_method = 'unif',
                          peak_sd_perc = .1, perc = 5, terminus = 1) {
@@ -236,51 +325,16 @@ sample_dates <- function(sites, site_id_col = "Sitio", area_col = "Area",
 # t2 <- sample_dates(test, start_method = 'exp', end_method = 'exp', perc = 0.1, terminus = 510)
 # ts2 <- t2[t2$id == 200,]
 
-#### Growth rate function ---- 
-# G = (P2 - P1) / (t2 - t1)
-# we need to calculate the slope of the line connecting the two year estimates
-growth_rate <- function(sampled_df) {
-  
-  required <- c("id", "year", "area")
-  
-  if (!all(required %in% colnames(sampled_df))) {
-    stop("sampled_df columns must contain: id, year, area")
-  }
-  
-  sampled_df$growth_cagr <- NA_real_
-  sampled_df$growth_linear <- NA_real_
-  
-  for(id in unique(sampled_df$id)) {
-    
-    tsite <- sampled_df[sampled_df$id == id,]
-    # make sure it is sorted (years BP)
-    tsite <- tsite[order(tsite$year, decreasing = TRUE), ]
-    
-    prev_area <- c(NA, tsite$area[-nrow(tsite)])
-    prev_year <- c(NA, tsite$year[-nrow(tsite)])
-    
-    year_diff <- pmax(1, prev_year - tsite$year) # make sure the min value is 1 year
-    
-    # sampled_df$prev_year[sampled_df$id == id] <- prev_year
-    # sampled_df$year_diff[sampled_df$id == id] <- year_diff
-    # sampled_df$prev_area[sampled_df$id == id] <- prev_area
-    
-    sampled_df$start[sampled_df$id == id]  <- tsite$start
-    sampled_df$end[sampled_df$id == id]    <- tsite$end
-    # CAGR: compound annual growth rate (percentage)
-    growth_cagr <- (tsite$area / prev_area)^(1 / year_diff) - 1
-    growth_cagr[is.infinite(growth_cagr)] <- NA
-    sampled_df$growth_cagr[sampled_df$id == id] <- growth_cagr
-
-    # Linear: simple annual growth rate (ha/year)
-    growth_linear <- (tsite$area - prev_area) / year_diff
-    growth_linear[is.infinite(growth_linear)] <- NA
-    sampled_df$growth_linear[sampled_df$id == id] <- growth_linear
-  }
-  
-  return(sampled_df)
-}
-
+#' Monte Carlo simulation of site trajectories
+#' wraps sample_dates to MC sims
+#'
+#' Validates `sites` once, then repeats [sample_dates()] + [growth_rate()].
+#'
+#' @inheritParams sample_dates
+#' @param iterations Number of simulations.
+#' @param seed Optional integer; set once at the start for reproducibility.
+#' @param progress_every Print progress every this many iterations (`NULL` = silent).
+#' @return Data frame with all iterations stacked and an `iteration` column.
 run_mc <- function(sites, iterations = 1000, 
                    site_id_col = "Sitio", area_col = "Area",
                    start_method = 'unif', end_method = 'unif', perc = 5,
@@ -306,8 +360,3 @@ run_mc <- function(sites, iterations = 1000,
   all_results <- do.call(rbind, results_list)
   return(all_results)
 }
-  
-## run examples 
-# tmc1 <- run_mc(test[test$Sitio %in% c(160,200),], terminus = 510, iterations = 1000)
-# tmc2 <- run_mc(test[test$Sitio %in% c(160,200),], terminus = 510, iterations = 1000,
-#                start_method = 'exp', end_method = 'exp', peak_method = 'norm')
