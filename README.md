@@ -54,6 +54,8 @@ renv::restore()
 
 ```
 
+Note that data and figures are not included in the GitHub repository.
+
 ## How to run
 
 1. Open the project in RStudio (or set the working directory to the repository root). Paths are relative to the root.
