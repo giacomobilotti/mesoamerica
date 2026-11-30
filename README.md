@@ -104,6 +104,6 @@ Below are listed the data that are needed to start the analyses. Additional data
 
 If you use this code or data, please cite the paper and this repository.
 
-Code: TODO (e.g. MIT). Data: TODO (e.g. CC-BY 4.0).
+Code: MIT. Data: CC-BY 4.0.
 
 Contact: bilottigiacomo@gmail.com
