@@ -13,6 +13,7 @@ library(modelr)
 # base model
 
 # use phase number instead of persistence
+targetdir <- file.path("data", "derived_data")
 
 sites_dist <- readRDS(file.path(targetdir, "rds", "sites_dist.RDS"))
 
@@ -188,8 +189,6 @@ table_by_phase <- m_area |>
     upper  = quantile(.epred, 0.945)
   ) 
 
-write.csv(table_by_phase, file.path(targetdir, "csv", "4.2.phase_area.csv"))
-
 # Recreate area labels matching your settlement categories
 area_labels <- c(
   "-0.517" = "Hamlets",
@@ -204,6 +203,7 @@ table_by_phase <- table_by_phase |>
                         levels = area_labels),
     phase_label = paste("Phase", .category)
   )
+write.csv(table_by_phase[,-1], file.path(targetdir, "csv", "Table_SI5.csv"))
 
 ### Figure SI 7 ----
 gg_phases <- ggplot(table_by_phase, aes(x = area_label, y = median, group = .category)) +

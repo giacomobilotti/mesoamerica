@@ -1,6 +1,10 @@
-### Simple Bayesian model ----
-# only use Resources, MaxArea
+### This script reproduces the results presented in section 3.B in the paper and 2.5 in the SI -----
+# In particular, sub-section "Settlement Size and Environment"
+# results are stored locally and plotted via the Figure_6.R script. 
 
+# Here you can find all information about the models, including prior and posterior predictive checks
+
+# set up
 install.packages("cmdstanr")
 library(dagitty)
 library(ggdag)
@@ -42,31 +46,17 @@ impliedConditionalIndependencies(dag)
 # GEO → Survival: geology directly affects survival independently of size (some terrains are just more or less habitable long-term)
 # Area → Survival: size provides resilience buffer regardless of geology
 
-# saveRDS(simple_df, file.path("simple_df.RDS"))
-# saveRDS(iter_all, file.path("iter_all.RDS"))
-
-simple_df <- readRDS(file.path("simple_df.RDS"))
-iter_all <- readRDS(file.path("iter_all.RDS"))
-
-write.csv(new_pers, file.path(targetdir, "new_pers.csv"))
-
-# simple_df <- df |>
-#   group_by(Sitio) |>
+iter_all <- readRDS(file.path(targetdir, "rds", "iter_all.RDS"))
+# pnum_master <- readRDS(file.path(targetdir, "rds", "sites_dist.RDS"))
+# iter_all <- pnum_master |>
+#   group_by(id, iteration) |>
 #   reframe(
 #     Area = max(Area, na.rm = TRUE),
 #     longevity = first(persistence),
 #     Geo  = first(GEO),
-#     start = max(start.x)
-#     )
-
-iter_all <- pnum_master |>
-  group_by(id, iteration) |>
-  reframe(
-    Area = max(Area, na.rm = TRUE),
-    longevity = first(persistence),
-    Geo  = first(GEO),
-    start = max(start.x, na.rm = TRUE)
-  )
+#     start = max(start.x, na.rm = TRUE)
+#   )
+# saveRDS(file.path(targetdir, "rds", "iter_all.RDS"))
 
 mod_final <- cmdstan_model("scripts/aft_final.stan", force_recompile = TRUE)
 
@@ -164,64 +154,6 @@ for (iter in sampled_iters) {
 all_draws_df <- bind_rows(all_draws)
 cat("\nCompleted:", length(all_draws), "of", N_ITER, "iterations\n")
 
-saveRDS(all_draws_df, file.path("all_draws_df.RDS"))
-saveRDS(all_yrep, file.path("all_yrep.RDS"))
-saveRDS(all_yobs, file.path("all_yobs.RDS"))
-
-#### Simple model DAG ----
-
-library(ggdag)
-library(ggplot2)
-library(dagitty)
-
-# 1. Define the DAG with specific coordinates for a clean layout
-coords <- tibble::tribble(
-  ~name, ~x, ~y,
-  "GEO",      1, 2,  # Left (Input)
-  "Area",     2, 3,  # Top-Middle (Mediator)
-  "Persistence", 3, 2   # Right (Outcome)
-)
-
-dag_model <- dagitty("dag {
-  "GEO" [pos="1,2"]
-  "Area" [pos="2,3"]
-  "Persistence" [pos="3,2"]
-
-  "GEO" -> "Area"
-  "GEO" -> "Persistence"
-  "Area" -> "Persistence"
-}")
-
-# 2. Convert to tidy format for plotting
-tidy_dag_model <- tidy_dagitty(dag_model)
-
-# 3. Enhanced Visualization (The "Nicer" Code)
-ggplot(tidy_dag_model, aes(x = x, y = y, xend = xend, yend = yend)) +
-  
-
-  # B. Consistent Bluish Nodes (Same Color)
-  geom_dag_node(color = "#377EB8",      # Specific professional blue (e.g., from ColorBrewer)
-                size = 35,             # Larger circles
-                alpha = 0.9,           # Slightly transparent
-                show.legend = FALSE) +
-  
-  # C. Bold, Internalized Labels (White for contrast)
-  geom_dag_text(color = "White", 
-                size = 7, 
-                fontface = "bold") +
-  geom_dag_edges( 
-    # curvature = 0.15,
-    #              color = "grey30",     # Darker grey for contrast
-    #              linewidth = 1.2,      # Thicker line (more prominent)
-    # arrow = arrow(length = unit(12, "pt"), type = "closed")
-  ) + # Larger arrowheads
-  # D. Polish: Minimal Theme and Labels
-  theme_dag() +
-  theme(plot.title = element_text(face = "bold", size = 18),
-        plot.subtitle = element_text(face = "italic", size = 14),
-        plot.caption = element_text(size = 10, hjust = 0),
-        # Ensure the labels inside the nodes are centered
-        axis.text.x = element_blank(),
-        axis.text.y = element_blank(),
-        axis.title.x = element_blank(),
-        axis.title.y = element_blank())
+saveRDS(all_draws_df, file.path(targetdir, "rds",  "all_draws_df.RDS"))
+saveRDS(all_yrep, file.path(targetdir, "rds", "all_yrep.RDS"))
+saveRDS(all_yobs, file.path(targetdir, "rds", "all_yobs.RDS"))

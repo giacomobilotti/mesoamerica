@@ -8,9 +8,9 @@ library(bayesplot)
 library(patchwork)
 library(dplyr)
 
-all_draws_df <- readRDS("all_draws_df.RDS")
-all_yobs <- readRDS("all_yobs.RDS")
-all_yrep <- readRDS("all_yrep.RDS")
+all_draws_df <- readRDS(targetdir, "rds", "all_draws_df.RDS")
+all_yobs <- readRDS(targetdir, "rds", "all_yobs.RDS")
+all_yrep <- readRDS(targetdir, "rds", "all_yrep.RDS")
 
 # geology posteriors
 
@@ -36,7 +36,8 @@ p1 <- geo_long |>
   ) +
   labs(x = "Persistence [years]", y = NULL) +
   theme_minimal(base_size = 9) +
-  theme(legend.position = "none")
+  theme(legend.position = "none") +
+  xlim(200,900)
 
 # AF_area posterior
 

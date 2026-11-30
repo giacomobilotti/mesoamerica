@@ -5,7 +5,7 @@ library(dplyr)
 
 targetdir <- file.path("data", "derived_data")
 
-pnum_clean <- readRDS(file.path(targetdir, 'pnum_master.RDS'))
+pnum_clean <- readRDS(file.path(targetdir, "rds",  "sites_dist.RDS"))
 
 #### Figure 3 ----
 
@@ -40,10 +40,10 @@ pnum_clean |>
 
 ## now we have the sampled persistence of the censored sites and the sampled average in general
 
-# but let's plot also the "pre-censored handled data"
+# but let"s plot also the "pre-censored handled data"
 predata <- st_read(
-  dsn = file.path(targetdir, 'yautepec.gpkg'),
-  layer = 'sites_processed'
+  dsn = file.path(targetdir, "yautepec.gpkg"),
+  layer = "sites_processed"
 )
 
 occupation <- predata |>

@@ -1,6 +1,7 @@
-### This section reproduces the results presented in section 3.A in the paper and in the SI -----
+### This script reproduces the results presented in section 3.A and 3.B in the paper and 2.2 in the SI -----
 
-# In particular, sub-section "Settlement Size and Environment" and 2.2 in the SI
+
+# Here you can find all information about the models, including prior and posterior predictive checks
 
 # set up
 library(brms)
@@ -9,6 +10,9 @@ library(ggplot2)
 library(dplyr)
 library(patchwork)
 library(modelr)
+
+targetdir <- file.path("data", "derived_data")
+
 # only the site_dist function is needed 
 for (f in list.files(file.path("scripts", "R"), full.names = TRUE, pattern = "\\.R$")) source(f)
 
@@ -20,11 +24,10 @@ sites_dist <- readRDS(file.path(targetdir, "rds", "sites_dist.RDS"))
 # sf_sites <- st_read(dsn = file.path(targetdir, "yautepec.gpkg"),
 #                     layer = "sites_processed") 
 # 
-# pnum_clean <- readRDS(file.path(targetdir, "rds", "pnum_master.RDS"))
-# 
+# pnum_clean <- readRDS(file.path(targetdir, "rds", "mc_sites_trajectories.RDS"))
 # ss <- pnum_clean[pnum_clean$iteration==1,]
+# ss$start.y <- ss$start
 # ss$start <- bcad_to_bp(ss$start.y, bc_to_bp = FALSE)
-# 
 # # factorise by period
 # ss$Horizon <- ifelse(
 #   ss$start <= -500, "Formative Period",
@@ -46,12 +49,12 @@ sites_dist <- readRDS(file.path(targetdir, "rds", "sites_dist.RDS"))
 #                  "Post-Teotihuacan Period", "Aztec Growth Period",
 #                  "Aztec Imperial Period")
 # 
-# ss$Horizon <- factor(ss$Horizon, 
-#                      levels = phase_order, 
+# ss$Horizon <- factor(ss$Horizon,
+#                      levels = phase_order,
 #                      labels = phase_order)
 # 
 # sites_dist <- left_join(
-#   ss, sf_sites[,-4], by = join_by("id" == "Sitio", "start.y" == "start", "Area" == "Area")
+#   ss, sf_sites[,-4], by = join_by("id" == "Sitio", "start.y" == "start", "area" == "Area")
 # ) |>
 #   st_as_sf()
 # 
@@ -113,7 +116,7 @@ sites_dist |>
   ) |>
   arrange(desc(mean_ph)) |>
   write.csv(
-    file.path(targetdir, "csv", "Table_SI4.csv")
+    file.path(targetdir, "csv", "Table_SI6.csv")
   )
 
 # Recode as ordered factor

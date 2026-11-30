@@ -1,5 +1,7 @@
-### table 4 ----
+### Table 4 ----
 # forward continuity: sites that carry on from one phase to the other
+
+targetdir <- file.path("data", "derived_data")
 
 library(dplyr)
 
@@ -39,7 +41,7 @@ tbl_gr <- read.csv(file.path(targetdir, "csv", "total_growth_rates.csv")) |>
 left_join(tbl_sites, tbl_gr, by = "start") |>
   write.csv(file.path(targetdir, "csv", "table_4.csv"))
 
-### SI figure 10 ----
+### Figure SI18 ----
 
 tbl_sites <- tbl_sites |>
   mutate(
@@ -56,4 +58,38 @@ gg_tbl <- ggplot(tbl_sites[tbl_sites$start < 1400,]) +
   ylab("Forward continuity (%)") +
   theme_minimal()
 
-ggsave(gg_tbl, filename = file.path("figures", "SI_10.png"), width = 10, height = 5)
+ggsave(gg_tbl, filename = file.path("figures", "Figure_SI18.tiff"), width = 10, height = 5)
+
+### Figure SI19 ---- 
+# Drop the two colonial period
+tbl_plot <- tbl_gr |> filter(start <= 1440)
+
+# Scale factor that puts the growth rate on the same range as area
+coef <- max(tbl_plot$Area) / max(abs(tbl_plot$annual_growth_rate), na.rm = TRUE)
+
+gg_si19 <- ggplot(tbl_plot, aes(start)) +
+  geom_hline(yintercept = 0, colour = "grey70") +
+  geom_hline(yintercept = -375, colour = "grey70", alpha = .25) +
+  geom_hline(yintercept = -500, colour = "grey70", alpha = .25) +
+  geom_hline(yintercept = -625, colour = "grey70", alpha = .25) +
+  geom_hline(yintercept = -750, colour = "grey70", alpha = .25) +
+  geom_point(aes(y = Area), colour = "#1E4D52") +
+  geom_line(aes(y = Area), colour = "#1E4D52", linewidth = 1) +
+  geom_line(aes(y = annual_growth_rate * coef),
+            colour = "#B8391F", linewidth = 1, na.rm = TRUE) +
+  geom_point(aes(y = annual_growth_rate * coef),
+             colour = "#B8391F", size = 2, na.rm = TRUE) +
+  scale_y_continuous(
+    name = "Total settled area (ha)",
+    breaks = seq(0, 1000, by = 250),
+    sec.axis = sec_axis(~ . / coef,
+                        name = "Annual growth rate (% per year)",
+                        labels = label_percent(accuracy = 0.1),
+                        breaks = seq(-.01,.01, by = 0.005))
+  ) +
+  scale_x_continuous(breaks = seq(-1500, 1500, by = 500)) +
+  labs(x = "Year (BCE/CE)") +
+  theme(axis.title.y.right = element_text(colour = "#B8391F"),
+        axis.text.y.right  = element_text(colour = "#B8391F"))
+
+ggsave(gg_si19, filename = file.path("figures", "Figure_SI19.tiff"), width = 10, height = 5)

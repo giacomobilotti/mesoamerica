@@ -59,26 +59,27 @@ transitions <- losses |>
 
 transitions |>
   # select(start, end, n, loss, perc) |>
-  mutate(perc_l = scales::percent(perc, accuracy = 1),
-         perc_g = scales::percent(perc_g, accuracy = 1),
+  mutate(
+    #perc_l = scales::percent(perc, accuracy = 1),
+     # perc_g = scales::percent(perc_g, accuracy = 1),
          start = bcad_to_bp(start, bc_to_bp = FALSE),
          end   = bcad_to_bp(end, bc_to_bp = FALSE),
          churn = loss + gains
   ) |>
   arrange(start) |>
-  write.csv(file.path(targetdir, "csv", "4.2.transitions.csv"))
+  write.csv(file.path(targetdir, "csv", "transitions.csv"))
 
-# Define the shrink ratio
-shrink <- areas |>
-  mutate(
-    shrink_ratio = lastArea / MaxArea    # 1 = still at peak, <1 = shrunk, 0 = near-vanished
-  )
-
-shrink <- left_join(
-  phases[,-c(3,5,6)],
-  shrink,
-  by = join_by("id" == "Sitio")
-)
+# # Define the shrink ratio
+# shrink <- areas |>
+#   mutate(
+#     shrink_ratio = lastArea / MaxArea    # 1 = still at peak, <1 = shrunk, 0 = near-vanished
+#   )
+# 
+# shrink <- left_join(
+#   phases[,-c(3,5,6)],
+#   shrink,
+#   by = join_by("id" == "Sitio")
+# )
 
 ## check some numbers
 # change here to find the distribution in the sub-group you are interested
@@ -94,12 +95,13 @@ shrink <- left_join(
 
 ### Plot
 # if results are stored locally you can load them and skip the lines creating the transitions object
-transitions <- read.csv(file.path(targetdir, "csv", "4.2.transitions.csv"))
+transitions <- read.csv(file.path(targetdir, "csv", "transitions.csv"))
 
 # Period labels — midpoint for x axis
 transitions <- transitions |>
   filter(start < 1400) |>
   mutate(
+    churn_p = (churn / n),
     mid   = (start + end) / 2,
     label = paste0(start, " to ", end),
     label = factor(label, levels = label)  # preserve order
@@ -107,7 +109,7 @@ transitions <- transitions |>
 
 # Long format for gains/losses bars
 bar_data <- transitions |>
-  dplyr::select(label, mid, gains, loss) |>
+  dplyr::select(label, mid, gains = perc_g, loss = perc) |>
   pivot_longer(c(gains, loss), names_to = "type", values_to = "value") |>
   mutate(
     value = if_else(type == "loss", -value, value),
@@ -121,12 +123,16 @@ col_loss  <- "#D85A30"
 col_churn <- "#7F77DD"
 
 # Scale churn and perc_l to the bar axis range
-max_bar   <- max(transitions$gains)
-max_churn <- max(transitions$churn)
-max_perc  <- max(transitions$perc)
+scale_churn <- 1
+scale_perc  <- 1
+# if using absolute values uncomment the following lines and comment the 2 previous ones
 
-scale_churn <- max_bar / max_churn
-scale_perc  <- max_bar / max_perc
+# max_bar   <- max(transitions$perc_g)
+# max_churn <- max(transitions$churn_p)
+# max_perc  <- max(transitions$perc)
+
+# scale_churn <- max_bar / max_churn
+# scale_perc  <- max_bar / max_perc
 
 # Horizon breaks fall between these period labels
 # Find the numeric positions of the boundaries on the factor axis
@@ -152,12 +158,12 @@ gg_churn <- ggplot() +
   ) +
   geom_line(
     data = transitions,
-    aes(x = label, y = churn * scale_churn, group = 1),
+    aes(x = label, y = churn_p * scale_churn, group = 1),
     color = col_churn, linewidth = 0.9, linetype = "dashed"
   ) +
   geom_point(
     data = transitions,
-    aes(x = label, y = churn * scale_churn),
+    aes(x = label, y = churn_p * scale_churn),
     color = col_churn, size = 2.5
   ) +
   geom_hline(yintercept = 0, color = "gray40", linewidth = 0.4) +
@@ -167,7 +173,7 @@ gg_churn <- ggplot() +
     labels = abs,
     sec.axis = sec_axis(
       ~ . / scale_churn,
-      name = "Total change (CHURN)",
+      name = "Total change rate (CHURN)",
       labels = scales::comma
     )
   ) +
@@ -191,7 +197,7 @@ gg_churn <- ggplot() +
   annotate(
     "text",
     x        = horizon_lines,
-    y        = max(transitions$gains) * -1.1,
+    y        = max(transitions$perc_g) * -1.1,
     label    = c("Formative", "Teotihuacan", "Post-Teotihuacan", "Aztec Growth", "Aztec"),
     hjust    = -0.1,
     size     = 3,

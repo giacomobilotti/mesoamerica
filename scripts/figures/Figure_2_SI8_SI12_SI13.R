@@ -285,7 +285,7 @@ ggsave(filename = file.path("figures", "Figure_SI13.tif"), plot = gg_riv_bub,
 #### FIgure SI 8 ----
 
 # use this for soil 
-pnum_clean <- readRDS(file.path(targetdir, "rds", "pnum_master.RDS"))
+pnum_clean <- readRDS(file.path(targetdir, "rds", "sites_dist.RDS"))
 sites <- pnum_clean[pnum_clean$iteration == 1,] # we do not care about persistence in that plot
 sites$start <- bcad_to_bp(sites$start.y, bc_to_bp = FALSE)
 

@@ -1,5 +1,7 @@
 #### Load and convert data for further use ----
 # the output data are provided as supplement. There is no need to run this script.
+# The original data belong to M.E. Smith and are described in the paper and SI. 
+# Further information are provided here: https://doi.org/10.1515/opar-2020-0141 
 
 # load libraries
 library(readxl)
@@ -7,19 +9,13 @@ library(sf)
 library(dplyr)
 
 # set up directories
-sourcedir <- file.path('data', 'raw_data')
-targetdir <- file.path('data', 'derived_data')
+sourcedir <- file.path("data", "raw_data")
+targetdir <- file.path("data", "derived_data")
 
 ## Yautepec survey data ----
 
-# data is stored with metadata from the source reference (Smith et al 2020) in the 
-# Yautepec-Survey folder
-
-# For the analyses, we will only need the data stored in the 2-PhaseRecode sheet 
-# of the YV-DataTables-2020.xlsx
-
 YV_Data <- read_excel(
-  file.path(sourcedir, 'Yautepec-Survey', 'YV-DataTables-2020.xlsx'),
+  file.path(sourcedir, "Yautepec-Survey", "YV-DataTables-2020.xlsx"),
   sheet = "2-PhaseRecode"
   )
 
@@ -29,7 +25,7 @@ YV_Data <- read_excel(
 ## convert to sf
 # CRS is UTM system. Zone 14, WGS 1984, which is EPSG:32614 
 
-YV_sf <- st_as_sf(YV_Data, coords = c('Este', 'Norte'), crs = st_crs(32614) )
+YV_sf <- st_as_sf(YV_Data, coords = c("Este", "Norte"), crs = st_crs(32614) )
 
 ## Assign absolute chronology (start/end)
 # Chronology table after Smith et al 2020
@@ -53,16 +49,16 @@ YV_sf$start_bp <- bcad_to_bp(YV_sf$start)
 YV_sf$end_bp <- bcad_to_bp(YV_sf$end)
 
 ## get soil data per site (stored as xls file)
-shps <- list.files(file.path(sourcedir, 'sites_geology'), pattern = '\\.shp$')
+shps <- list.files(file.path(sourcedir, "sites_geology"), pattern = "\\.shp$")
 YV_sites <- lapply(
   X = shps, 
   FUN = function(shp) {
     tmp <- st_read(
-      file.path(sourcedir, 'sites_geology', shp))
-    # if('SITE' %in% colnames(tmp)) {
+      file.path(sourcedir, "sites_geology", shp))
+    # if("SITE" %in% colnames(tmp)) {
     #   tmp$YVALL_ID <- tmp$SITE
     # } 
-    # if('YV18_ID'  %in% colnames(tmp)) {
+    # if("YV18_ID"  %in% colnames(tmp)) {
     #   tmp$YVALL_ID <- tmp$YV18_ID
     # }
     tmp <- tmp |>
@@ -72,7 +68,7 @@ YV_sites <- lapply(
   })
 YV_sites <- do.call(rbind, YV_sites)
 
-shp_sigla <- c(NA, 'EC', 'EF', 'EPC', 'Epi', 'LC', 'LF', 'A', 'MF', 'LF', 'P', 'TF', 'M')
+shp_sigla <- c(NA, "EC", "EF", "EPC", "Epi", "LC", "LF", "A", "MF", "LF", "P", "TF", "M")
 for (i in 2:length(shps)) {
   YV_sites$Fase[YV_sites$phase == shps[i]] <- shp_sigla[i] 
 }
@@ -82,7 +78,7 @@ YV_sites <- YV_sites[!is.na(YV_sites$Fase),]
 YV_sf_joined <- YV_sf |>
   # mutate(Sitio = as.character(Sitio))  |>
   # All rows of YV_sf are kept.
-  # Columns from all_sheets_unique are added where 'Sitio' in YV_sf matches 'ID' in all_sheets_unique.
+  # Columns from all_sheets_unique are added where "Sitio" in YV_sf matches "ID" in all_sheets_unique.
   left_join(st_drop_geometry(YV_sites), by = c("Sitio" = "ACAD_TEXT", "Fase" = "Fase"))
 
 # Check the structure of the final joined sf object
@@ -105,34 +101,34 @@ YV_sf_joined <- st_join(
 # save 
 st_write(
   obj = YV_sf_joined, 
-  dsn = file.path(targetdir, 'yautepec.gpkg'),
-  layer = 'yautepec_soil',
+  dsn = file.path(targetdir, "yautepec.gpkg"),
+  layer = "yautepec_soil",
   append = FALSE
 )
 
 ## Survey area
 # load area
 area <- st_read(
-  dsn = file.path(sourcedir, 'Yautepec-Survey', 'GIS-Files', 'sb1a.shp')
+  dsn = file.path(sourcedir, "Yautepec-Survey", "GIS-Files", "sb1a.shp")
 )
 st_crs(area) <- st_crs(32614)
 # save area 
 st_write(
   obj = area, 
-  dsn = file.path(targetdir, 'yautepec.gpkg'),
-  layer = 'area',
+  dsn = file.path(targetdir, "yautepec.gpkg"),
+  layer = "area",
   append = FALSE
 )
 
 ## rivers
 rivers <- st_read(
-  dsn = file.path(sourcedir, 'Yautepec-Survey', 'GIS-Files', 'mainrvrs.shp')
+  dsn = file.path(sourcedir, "Yautepec-Survey", "GIS-Files", "mainrvrs.shp")
 )
 st_crs(rivers) <- st_crs(32614)
 # save rivers
 st_write(
   obj = rivers, 
-  dsn = file.path(targetdir, 'yautepec.gpkg'),
-  layer = 'rivers',
+  dsn = file.path(targetdir, "yautepec.gpkg"),
+  layer = "rivers",
   append = FALSE
 )

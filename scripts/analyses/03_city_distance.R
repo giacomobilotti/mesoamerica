@@ -1,5 +1,8 @@
-### Distance from city blm script ----
+### This script reproduces the results presented in section 3.C in the paper and 2.3 in the SI -----
 
+# Here you can find all information about the models, including prior and posterior predictive checks
+
+# set up
 library(brms)
 library(tidybayes)
 library(ggplot2)
