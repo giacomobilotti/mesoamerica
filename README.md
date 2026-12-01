@@ -4,16 +4,6 @@ Code and data for: Operationalization of Urban General Resilience in the Past: S
 
 This repository contains the R scripts used to reproduce the analyses, figures and tables of the paper and its Supplementary Information (SI).
 
-## Authors 
-
-Giacomo Bilotti1*, Michael E. Smith2, Izabela Romanowska1
-
-1. School of Culture and Societies - Social Resilience Lab, Aarhus University, Denmark
-
-2. School of Human Evolution and Social Change, Arizona State University, USA
-
-* corresponding author
-
 ## Contents
 
 - [Requirements](#requirements)
@@ -105,5 +95,3 @@ Below are listed the data that are needed to start the analyses. Additional data
 If you use this code or data, please cite the paper and this repository.
 
 Code: MIT. Data: CC-BY 4.0.
-
-Contact: bilottigiacomo@gmail.com
