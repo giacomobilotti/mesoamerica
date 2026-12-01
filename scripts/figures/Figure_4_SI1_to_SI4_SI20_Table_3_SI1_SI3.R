@@ -1,5 +1,5 @@
 #### Figures 4 & SI1-4; 20 ----
-# This code is translated by original python code made by I. Romanowska. 
+# This code is translated by original python code made by one us. 
 # The authors used Claude (Anthropic) to assist with translating analysis code from Python to R.
 # All code was checked by the authors.
 
